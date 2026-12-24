@@ -149,6 +149,7 @@ fun FreeClip2Controls(address: String) {
             )
         }
 
+        FreeClip2FindEarbudsSection(address)
         FreeClip2SettingsGroups(settings)
     }
 }
@@ -344,7 +345,7 @@ private fun FreeClip2DeviceSettingsControls(settings: FreeClip2BooleanUiState) {
 }
 
 @Composable
-private fun FreeClip2Section(titleRes: Int, content: @Composable () -> Unit) {
+internal fun FreeClip2Section(titleRes: Int, content: @Composable () -> Unit) {
     SmallTitle(text = stringResource(titleRes))
     Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
         content()
@@ -426,7 +427,7 @@ private fun <T> EnumPreference(
 }
 
 @SuppressLint("MissingPermission")
-private fun Context.freeClip2Device(address: String) =
+internal fun Context.freeClip2Device(address: String) =
     takeIf { BluetoothAdapter.checkBluetoothAddress(address) }
         ?.getSystemService(BluetoothManager::class.java)
         ?.adapter
