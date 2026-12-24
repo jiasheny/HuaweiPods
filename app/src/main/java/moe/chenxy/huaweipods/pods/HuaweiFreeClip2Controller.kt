@@ -196,12 +196,12 @@ object HuaweiFreeClip2Controller {
     internal fun requestFindState(
         context: Context, device: BluetoothDevice, keepSocket: Boolean,
         onState: (FreeClip2FindState?) -> Unit,
-    ) = requestSetting(
+    ) = requestReadback(
         context, device, findStateQueryPacket(),
         { bytes -> parseFindState(bytes).takeIf { it.ringing.isNotEmpty() || it.worn.isNotEmpty() } },
-        onState,
         isComplete = { it.worn.isNotEmpty() },
         keepSocket = keepSocket,
+        onState,
     )
 
     /** 调用方必须先确认目标耳机未佩戴；响铃期间保留连接。 */
@@ -223,19 +223,22 @@ object HuaweiFreeClip2Controller {
     private fun setRinging(
         context: Context, device: BluetoothDevice, earbud: FreeClip2Earbud, ringing: Boolean,
         onConfirmed: (Boolean) -> Unit,
-    ) = requestSetting(
+    ) = requestReadback(
         context, device, ringPacket(earbud, ringing) + ringStateQueryPacket(earbud),
         { parseFindState(it).ringing[earbud] },
-        { onConfirmed(it == ringing) },
         // 保留的连接里可能有旧状态通知，等到目标状态出现才算完成。
         isComplete = { it == ringing },
         keepSocket = ringing,
-    )
+    ) { onConfirmed(it == ringing) }
 
     private fun <T : Any> requestSetting(
         context: Context, device: BluetoothDevice, packet: ByteArray,
         parser: (ByteArray) -> T?, onState: (T?) -> Unit,
-        isComplete: (T) -> Boolean = { true }, keepSocket: Boolean = false,
+    ) = requestReadback(context, device, packet, parser, isComplete = { true }, keepSocket = false, onState)
+
+    private fun <T : Any> requestReadback(
+        context: Context, device: BluetoothDevice, packet: ByteArray,
+        parser: (ByteArray) -> T?, isComplete: (T) -> Boolean, keepSocket: Boolean, onState: (T?) -> Unit,
     ) {
         var delivered = false
         fun deliver(state: T?) {
